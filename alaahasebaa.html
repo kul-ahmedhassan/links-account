@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>آلة حاسبة iOS 18</title>
+    <!-- خط Inter و Tajawal لدقة أرقام iOS ودعم العربية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --ios-bg: #000000;
+            --ios-num: #333333;
+            --ios-num-active: #737373;
+            --ios-func: #A5A5A5;
+            --ios-func-active: #D9D9D9;
+            --ios-op: #FF9F0A;
+            --ios-op-active: #FBC78D;
+            --ios-sci: #212121;
+            --ios-sci-active: #424242;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Tajawal', sans-serif;
+            background-color: #0a0a0c;
+            color: #ffffff;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* خلفية تجميلية خفيفة على الشاشات الكبيرة */
+        .desktop-bg {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 20% 20%, rgba(255, 159, 10, 0.08), transparent 40%),
+                        radial-gradient(circle at 80% 80%, rgba(59, 130, 246, 0.08), transparent 40%),
+                        #09090b;
+            z-index: 0;
+        }
+
+        /* إطار الأيفون المتجاوب */
+        .iphone-frame {
+            position: relative;
+            z-index: 10;
+            width: 100vw;
+            height: 100dvh;
+            background: var(--ios-bg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        @media (min-width: 480px) {
+            .iphone-frame {
+                width: 393px;
+                height: 852px;
+                max-height: 94vh;
+                border-radius: 52px;
+                border: 10px solid #1c1c1e;
+                box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85),
+                            0 0 0 1px rgba(255, 255, 255, 0.12) inset,
+                            0 0 0 2px #3a3a3c;
+            }
+        }
+
+        /* الجزيرة التفاعلية (Dynamic Island) */
+        .dynamic-island {
+            width: 120px;
+            height: 34px;
+            background: #000000;
+            border-radius: 20px;
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 10px;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+        }
+        .dynamic-island::after {
+            content: '';
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #2563eb 0%, #0f172a 55%, #000 100%);
+            box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.25);
+        }
+
+        /* أزرار iOS الأصلية */
+        .ios-btn {
+            border: none;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+            font-weight: 400;
+            line-height: 1;
+            outline: none;
+        }
+        .ios-btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-num {
+            background-color: var(--ios-num);
+            color: #ffffff;
+            font-size: 2rem;
+        }
+        .btn-num:active {
+            background-color: var(--ios-num-active);
+        }
+
+        .btn-func {
+            background-color: var(--ios-func);
+            color: #000000;
+            font-size: 1.55rem;
+            font-weight: 500;
+        }
+        .btn-func:active {
+            background-color: var(--ios-func-active);
+        }
+
+        .btn-op {
+            background-color: var(--ios-op);
+            color: #ffffff;
+            font-size: 2.2rem;
+            font-weight: 400;
+            padding-bottom: 3px;
+        }
+        .btn-op:active {
+            background-color: var(--ios-op-active);
+        }
+        /* إبراز الزر النشط بأسلوب iOS */
+        .btn-op.active-op {
+            background-color: #ffffff !important;
+            color: var(--ios-op) !important;
+        }
+
+        .btn-sci {
+            background-color: var(--ios-sci);
+            color: #ffffff;
+            font-size: 0.92rem;
+            font-weight: 400;
+            height: 44px;
+        }
+        .btn-sci:active {
+            background-color: var(--ios-sci-active);
+        }
+
+        /* حركة الوضع العلمي */
+        .sci-grid-wrapper {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.32s cubic-bezier(0.32, 0.72, 0, 1), margin-bottom 0.32s ease;
+            margin-bottom: 0;
+        }
+        .sci-grid-wrapper.open {
+            grid-template-rows: 1fr;
+            margin-bottom: 10px;
+        }
+        .sci-grid-inner {
+            overflow: hidden;
+        }
+
+        /* تصغير أزرار الأرقام قليلاً في الوضع العلمي مثل iOS */
+        .basic-grid .ios-btn {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-height: 78px;
+        }
+        .scientific-active .basic-grid .ios-btn {
+            aspect-ratio: auto;
+            height: 58px;
+            font-size: 1.65rem;
+        }
+        .scientific-active .basic-grid .btn-op {
+            font-size: 1.9rem;
+        }
+        .scientific-active .basic-grid .btn-func {
+            font-size: 1.35rem;
+        }
+
+        /* لوحة السجل المنزلقة من الأسفل (Bottom Sheet) */
+        .sheet-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease;
+            z-index: 50;
+        }
+        .sheet-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .bottom-sheet {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 72%;
+            background: #1c1c1e;
+            border-top-left-radius: 28px;
+            border-top-right-radius: 28px;
+            transform: translateY(105%);
+            transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .bottom-sheet.open {
+            transform: translateY(0);
+        }
+
+        /* اتجاه الأرقام من اليسار لليمين */
+        .ltr {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        /* شريط التمرير المخفي/الناعم */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Home Indicator */
+        .home-indicator {
+            width: 134px;
+            height: 5px;
+            background: #ffffff;
+            border-radius: 100px;
+            opacity: 0.9;
+            margin: 10px auto 8px;
+        }
+
+        /* شاشة شرط الدخول (Instagram Gate Overlay) بتصميم زجاجي iOS */
+        .ig-gate-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 80;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 0.45s cubic-bezier(0.32, 0.72, 0, 1), transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        .ig-gate-overlay.unlocked {
+            opacity: 0;
+            transform: scale(1.06);
+            pointer-events: none;
+        }
+        .ig-card {
+            width: 100%;
+            background: rgba(28, 28, 30, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 30px;
+            padding: 28px 22px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        }
+        .ig-gradient-bg {
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+        }
+        .ig-btn {
+            transition: transform 0.12s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+        }
+        .ig-btn:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="desktop-bg"></div>
+
+    <!-- إطار الأيفون -->
+    <div id="iphoneFrame" class="iphone-frame">
+
+        <!-- الجزيرة التفاعلية -->
+        <div class="dynamic-island"></div>
+
+        <!-- شريط الحالة العلوي (Status Bar) -->
+        <div class="flex items-center justify-between px-7 pt-3.5 pb-1 text-white text-[15px] font-semibold ltr select-none z-30">
+            <span id="statusTime">9:41</span>
+            <div class="flex items-center gap-1.5">
+                <!-- أيقونة الشبكة -->
+                <svg width="17" height="11" viewBox="0 0 17 11" fill="white">
+                    <rect x="0" y="6.5" width="3" height="4.5" rx="0.8"/>
+                    <rect x="4.5" y="4.5" width="3" height="6.5" rx="0.8"/>
+                    <rect x="9" y="2.2" width="3" height="8.8" rx="0.8"/>
+                    <rect x="13.5" y="0" width="3" height="11" rx="0.8"/>
+                </svg>
+                <!-- أيقونة WiFi -->
+                <svg width="15" height="11" viewBox="0 0 16 12" fill="white">
+                    <path d="M8 9.6a1.4 1.4 0 100 2.8 1.4 1.4 0 000-2.8zm-3.4-2a5.2 5.2 0 016.8 0l1.1-1.3a6.9 6.9 0 00-9 0l1.1 1.3zm-2.6-2.5a8.8 8.8 0 0112 0l1.1-1.3a10.5 10.5 0 00-14.2 0L2 5.1z"/>
+                </svg>
+                <!-- أيقونة البطارية -->
+                <div class="flex items-center">
+                    <div class="w-[23px] h-[11.5px] border border-white/40 rounded-[3.5px] p-[1.5px] flex items-center">
+                        <div class="bg-white h-full w-[85%] rounded-[1.5px]"></div>
+                    </div>
+                    <div class="w-[1.5px] h-[4px] bg-white/40 rounded-r-sm ml-[1px]"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- شريط أيقونة السجل (أعلى اليمين بأسلوب iOS 18) -->
+        <div class="flex items-center justify-between px-5 pt-2 pb-1 z-30 ltr">
+            <button onclick="openHistory()" class="w-10 h-10 rounded-full flex items-center justify-center text-[#FF9F0A] hover:bg-white/10 active:bg-white/20 transition-colors" title="السجل">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                </svg>
+            </button>
+            <span id="angleIndicator" class="text-xs font-medium text-neutral-400 tracking-wider hidden px-2.5 py-1 rounded-full bg-white/5">DEG</span>
+        </div>
+
+        <!-- منطقة العرض (تدعم السحب لحذف الرقم الأخير) -->
+        <div id="displayArea" class="flex-1 flex flex-col justify-end px-6 pb-3 ltr overflow-hidden select-text cursor-grab active:cursor-grabbing">
+            <!-- العملية الحسابية السابقة فوق النتيجة -->
+            <div id="expressionDisplay" class="text-right text-neutral-400 text-2xl font-light min-h-[32px] overflow-x-auto no-scrollbar whitespace-nowrap transition-all"></div>
+            <!-- النتيجة الرئيسية بتصغير تلقائي للخط -->
+            <div id="resultDisplay" class="text-right text-white font-light leading-none tracking-tight overflow-x-auto no-scrollbar whitespace-nowrap transition-all" style="font-size: 76px;">
+                0
+            </div>
+        </div>
+
+        <!-- لوحة الأزرار السفلية -->
+        <div id="keypadContainer" class="px-4 pb-1 ltr">
+
+            <!-- اللوحة العلمية (تظهر عند تفعيل الوضع العلمي) -->
+            <div id="sciWrapper" class="sci-grid-wrapper">
+                <div class="sci-grid-inner">
+                    <div class="grid grid-cols-5 gap-2 pb-1">
+                        <button onclick="appendValue('(')" class="ios-btn btn-sci">(</button>
+                        <button onclick="appendValue(')')" class="ios-btn btn-sci">)</button>
+                        <button onclick="applyImmediate('sq')" class="ios-btn btn-sci">x²</button>
+                        <button onclick="applyImmediate('sqrt')" class="ios-btn btn-sci">√x</button>
+                        <button onclick="toggleAngleMode()" id="radDegBtn" class="ios-btn btn-sci text-[#FF9F0A]">Deg</button>
+
+                        <button onclick="applyImmediate('sin')" class="ios-btn btn-sci">sin</button>
+                        <button onclick="applyImmediate('cos')" class="ios-btn btn-sci">cos</button>
+                        <button onclick="applyImmediate('tan')" class="ios-btn btn-sci">tan</button>
+                        <button onclick="applyImmediate('ln')" class="ios-btn btn-sci">ln</button>
+                        <button onclick="applyImmediate('log')" class="ios-btn btn-sci">log₁₀</button>
+
+                        <button onclick="applyImmediate('fact')" class="ios-btn btn-sci">x!</button>
+                        <button onclick="appendConstant('π')" class="ios-btn btn-sci">π</button>
+                        <button onclick="appendConstant('e')" class="ios-btn btn-sci">e</button>
+                        <button onclick="applyImmediate('inv')" class="ios-btn btn-sci">1/x</button>
+                        <button onclick="appendOperator('^')" class="ios-btn btn-sci">xʸ</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شبكة الأزرار الأساسية (iOS 18 Layout) -->
+            <div class="basic-grid grid grid-cols-4 gap-3">
+                <!-- الصف الأول -->
+                <button id="clearBtn" onclick="handleClear()" class="ios-btn btn-func">AC</button>
+                <button onclick="toggleSign()" class="ios-btn btn-func">⁺∕₋</button>
+                <button onclick="applyPercent()" class="ios-btn btn-func">%</button>
+                <button data-op="÷" onclick="setOperator('÷')" class="ios-btn btn-op">÷</button>
+
+                <!-- الصف الثاني -->
+                <button onclick="appendDigit('7')" class="ios-btn btn-num">7</button>
+                <button onclick="appendDigit('8')" class="ios-btn btn-num">8</button>
+                <button onclick="appendDigit('9')" class="ios-btn btn-num">9</button>
+                <button data-op="×" onclick="setOperator('×')" class="ios-btn btn-op">×</button>
+
+                <!-- الصف الثالث -->
+                <button onclick="appendDigit('4')" class="ios-btn btn-num">4</button>
+                <button onclick="appendDigit('5')" class="ios-btn btn-num">5</button>
+                <button onclick="appendDigit('6')" class="ios-btn btn-num">6</button>
+                <button data-op="-" onclick="setOperator('-')" class="ios-btn btn-op">−</button>
+
+                <!-- الصف الرابع -->
+                <button onclick="appendDigit('1')" class="ios-btn btn-num">1</button>
+                <button onclick="appendDigit('2')" class="ios-btn btn-num">2</button>
+                <button onclick="appendDigit('3')" class="ios-btn btn-num">3</button>
+                <button data-op="+" onclick="setOperator('+')" class="ios-btn btn-op">+</button>
+
+                <!-- الصف الخامس (تصميم iOS 18 الجديد مع زر الحاسبة أسفل اليسار) -->
+                <button onclick="toggleScientific()" class="ios-btn btn-num" title="تبديل الوضع العلمي">
+                    <svg id="calcIcon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="2" width="16" height="20" rx="3"></rect>
+                        <line x1="8" y1="6" x2="16" y2="6"></line>
+                        <line x1="16" y1="14" x2="16" y2="18"></line>
+                        <path d="M16 10h.01"></path>
+                        <path d="M12 10h.01"></path>
+                        <path d="M8 10h.01"></path>
+                        <path d="M12 14h.01"></path>
+                        <path d="M8 14h.01"></path>
+                        <path d="M12 18h.01"></path>
+                        <path d="M8 18h.01"></path>
+                    </svg>
+                </button>
+                <button onclick="appendDigit('0')" class="ios-btn btn-num">0</button>
+                <button onclick="appendDecimal()" class="ios-btn btn-num">.</button>
+                <button onclick="calculateResult()" class="ios-btn btn-op">=</button>
+            </div>
+        </div>
+
+        <!-- شريط التنقل السفلي (Home Indicator) -->
+        <div class="home-indicator"></div>
+
+        <!-- خلفية معتمة للوحة السجل -->
+        <div id="sheetBackdrop" class="sheet-backdrop" onclick="closeHistory()"></div>
+
+        <!-- لوحة السجل المنزلقة من الأسفل (Bottom Sheet) -->
+        <div id="historySheet" class="bottom-sheet" dir="rtl">
+            <!-- مقبض السحب -->
+            <div class="w-10 h-1.5 bg-neutral-500/60 rounded-full mx-auto mt-3 mb-2"></div>
+
+            <!-- رأس اللوحة -->
+            <div class="flex items-center justify-between px-5 py-3 border-b border-white/10">
+                <button onclick="clearHistory()" class="text-[#FF453A] text-base font-medium hover:opacity-80 active:opacity-60">مسح الكل</button>
+                <h2 class="text-white text-base font-semibold">السجل</h2>
+                <button onclick="closeHistory()" class="text-[#FF9F0A] text-base font-semibold hover:opacity-80 active:opacity-60">تم</button>
+            </div>
+
+            <!-- قائمة العمليات -->
+            <div id="historyList" class="flex-1 overflow-y-auto px-5 py-3 space-y-1 no-scrollbar">
+                <div id="emptyHistory" class="h-full flex flex-col items-center justify-center text-neutral-500 text-center pb-10">
+                    <svg class="w-12 h-12 mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <p class="text-base font-medium">لا يوجد سجل</p>
+                    <p class="text-xs mt-1 text-neutral-600">ستظهر عملياتك الحسابية هنا</p>
+                </div>
+            </div>
+
+            <!-- رابط حساب المطور داخل لوحة السجل -->
+            <div class="px-5 py-3 border-t border-white/10 text-center">
+                <a href="https://www.instagram.com/i6sz_?dmpr=MWU2cnNwMW5lb2Y1aQ%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white transition-colors ltr">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                    <span>@i6sz_</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- شاشة شرط الدخول (Instagram Gate Overlay) -->
+        <div id="igGateOverlay" class="ig-gate-overlay" dir="rtl">
+            <div class="ig-card">
+                <!-- أيقونة إنستقرام المتدرجة -->
+                <div class="w-16 h-16 mx-auto mb-4 rounded-[20px] ig-gradient-bg flex items-center justify-center shadow-lg shadow-pink-500/25">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                </div>
+
+                <!-- العنوان الرئيسي -->
+                <h2 class="text-white text-lg font-bold leading-snug mb-2">
+                    لفتح الآلة الحاسبة، يُرجى إضافة حسابي على إنستقرام أولاً
+                </h2>
+
+                <!-- اسم الحساب -->
+                <div class="inline-block px-3.5 py-1 rounded-full bg-white/10 text-white/90 text-sm font-medium mb-6 ltr">
+                    @i6sz_
+                </div>
+
+                <!-- زر إضافة الحساب -->
+                <a id="igFollowBtn"
+                   href="https://www.instagram.com/i6sz_?dmpr=MWU2cnNwMW5lb2Y1aQ%3D%3D&utm_source=qr"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   onclick="handleIgClick()"
+                   class="ig-btn w-full py-3.5 px-5 rounded-2xl ig-gradient-bg text-white text-base font-semibold flex items-center justify-center gap-2 shadow-lg shadow-pink-600/30">
+                    <span>إضافة الحساب على إنستقرام</span>
+                </a>
+
+                <!-- زر احتياطي يظهر بعد الضغط على الرابط -->
+                <button id="igConfirmBtn"
+                        onclick="unlockCalculator()"
+                        class="hidden mt-3 w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 active:bg-white/20 text-white/90 text-sm font-medium transition-colors">
+                    لقد قمت بالإضافة، ادخل للموقع
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // تحديث الساعة في شريط الحالة العلوي
+        function updateStatusBarTime() {
+            const now = new Date();
+            let hours = now.getHours();
+            let minutes = now.getMinutes().toString().padStart(2, '0');
+            hours = hours % 12 || 12;
+            document.getElementById('statusTime').textContent = `${hours}:${minutes}`;
+        }
+        updateStatusBarTime();
+        setInterval(updateStatusBarTime, 30000);
+
+        // متغيرات حالة الآلة الحاسبة
+        let currentInput = '0';
+        let expression = '';
+        let operator = null;
+        let previousValue = null;
+        let waitingForNewNumber = false;
+        let isScientific = false;
+        let isDegreeMode = true;
+        let history = [];
+
+        // عناصر الواجهة
+        const resultEl = document.getElementById('resultDisplay');
+        const exprEl = document.getElementById('expressionDisplay');
+        const clearBtn = document.getElementById('clearBtn');
+        const sciWrapper = document.getElementById('sciWrapper');
+        const keypadContainer = document.getElementById('keypadContainer');
+        const angleIndicator = document.getElementById('angleIndicator');
+        const radDegBtn = document.getElementById('radDegBtn');
+        const displayArea = document.getElementById('displayArea');
+        const historySheet = document.getElementById('historySheet');
+        const sheetBackdrop = document.getElementById('sheetBackdrop');
+        const historyList = document.getElementById('historyList');
+        const emptyHistory = document.getElementById('emptyHistory');
+
+        // تحميل السجل المحفوظ
+        try {
+            const saved = localStorage.getItem('ios18_calc_history');
+            if (saved) {
+                history = JSON.parse(saved);
+                renderHistory();
+            }
+        } catch (e) {}
+
+        // تنسيق الأرقام بفواصل آلاف مثل iOS
+        function formatDisplay(val) {
+            if (val === 'خطأ' || val === 'Error') return 'Error';
+            if (val === '-') return '-0';
+            if (val.endsWith('.')) {
+                const intPart = val.slice(0, -1);
+                return Number(intPart).toLocaleString('en-US') + '.';
+            }
+            const parts = val.split('.');
+            const intNum = Number(parts[0]);
+            if (isNaN(intNum)) return 'Error';
+            if (Math.abs(intNum) >= 1e12 || (Math.abs(Number(val)) > 0 && Math.abs(Number(val)) < 1e-7)) {
+                return Number(val).toExponential(5).replace(/\.?0+e/, 'e');
+            }
+            const formattedInt = intNum.toLocaleString('en-US');
+            return parts.length > 1 ? `${formattedInt}.${parts[1]}` : formattedInt;
+        }
+
+        // تحديث الشاشة وتصغير حجم الخط تلقائياً
+        function updateDisplay() {
+            const formatted = formatDisplay(currentInput);
+            resultEl.textContent = formatted;
+            exprEl.textContent = expression;
+
+            // تصغير الخط تلقائياً حسب طول الرقم
+            const len = formatted.length;
+            let fontSize = 76;
+            if (len > 6) fontSize = 64;
+            if (len > 8) fontSize = 54;
+            if (len > 10) fontSize = 44;
+            if (len > 12) fontSize = 36;
+            if (len > 15) fontSize = 28;
+            if (isScientific && fontSize > 60) fontSize = 60;
+
+            resultEl.style.fontSize = `${fontSize}px`;
+
+            // تغيير AC إلى C عند وجود إدخال
+            clearBtn.textContent = (currentInput !== '0' || expression !== '') ? 'C' : 'AC';
+        }
+
+        // إبراز زر العملية النشطة باللون الأبيض ونص برتقالي
+        function highlightOperator(op) {
+            document.querySelectorAll('.btn-op').forEach(btn => btn.classList.remove('active-op'));
+            if (op) {
+                const activeBtn = document.querySelector(`.btn-op[data-op="${op}"]`);
+                if (activeBtn) activeBtn.classList.add('active-op');
+            }
+        }
+
+        // إدخال رقم
+        function appendDigit(digit) {
+            if (waitingForNewNumber || currentInput === 'Error') {
+                currentInput = digit;
+                waitingForNewNumber = false;
+                highlightOperator(null);
+            } else {
+                if (currentInput.replace(/[^0-9]/g, '').length >= 12) return;
+                currentInput = currentInput === '0' ? digit : currentInput + digit;
+            }
+            updateDisplay();
+        }
+
+        // إدخال فاصلة عشرية
+        function appendDecimal() {
+            if (waitingForNewNumber || currentInput === 'Error') {
+                currentInput = '0.';
+                waitingForNewNumber = false;
+                highlightOperator(null);
+            } else if (!currentInput.includes('.')) {
+                currentInput += '.';
+            }
+            updateDisplay();
+        }
+
+        // حذف الرقم الأخير
+        function deleteLast() {
+            if (waitingForNewNumber || currentInput === 'Error') return;
+            if (currentInput.length > 1) {
+                currentInput = currentInput.slice(0, -1);
+                if (currentInput === '-') currentInput = '0';
+            } else {
+                currentInput = '0';
+            }
+            updateDisplay();
+        }
+
+        // السحب على الشاشة لحذف الرقم الأخير (iOS Swipe Gesture)
+        let touchStartX = 0;
+        displayArea.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+        displayArea.addEventListener('touchend', e => {
+            const touchEndX = e.changedTouches[0].screenX;
+            if (Math.abs(touchEndX - touchStartX) > 40) {
+                deleteLast();
+            }
+        }, { passive: true });
+
+        // زر AC / C
+        function handleClear() {
+            if (clearBtn.textContent === 'C' && currentInput !== '0' && !waitingForNewNumber) {
+                currentInput = '0';
+            } else {
+                currentInput = '0';
+                expression = '';
+                operator = null;
+                previousValue = null;
+                waitingForNewNumber = false;
+                highlightOperator(null);
+            }
+            updateDisplay();
+        }
+
+        // تغيير الإشارة
+        function toggleSign() {
+            if (currentInput === '0' || currentInput === 'Error') return;
+            currentInput = currentInput.startsWith('-') ? currentInput.slice(1) : '-' + currentInput;
+            updateDisplay();
+        }
+
+        // النسبة المئوية
+        function applyPercent() {
+            const num = parseFloat(currentInput);
+            if (isNaN(num)) return;
+            currentInput = String(Math.round((num / 100) * 1e10) / 1e10);
+            updateDisplay();
+        }
+
+        // تعيين العملية الحسابية
+        function setOperator(op) {
+            const currentVal = parseFloat(currentInput);
+            if (operator && !waitingForNewNumber && previousValue !== null) {
+                const res = compute(previousValue, currentVal, operator);
+                previousValue = res;
+                currentInput = String(res);
+            } else {
+                previousValue = currentVal;
+            }
+            operator = op;
+            waitingForNewNumber = true;
+            expression = `${formatDisplay(String(previousValue))} ${op}`;
+            highlightOperator(op);
+            updateDisplay();
+        }
+
+        // تنفيذ الحساب الرياضي الأساسي
+        function compute(a, b, op) {
+            let res = 0;
+            if (op === '+') res = a + b;
+            else if (op === '-') res = a - b;
+            else if (op === '×') res = a * b;
+            else if (op === '÷') res = b === 0 ? NaN : a / b;
+            else if (op === '^') res = Math.pow(a, b);
+            return Math.round(res * 1e10) / 1e10;
+        }
+
+        // زر يساوي (=)
+        function calculateResult() {
+            if (operator === null || previousValue === null) return;
+            const currentVal = parseFloat(currentInput);
+            const fullExpr = `${formatDisplay(String(previousValue))} ${operator} ${formatDisplay(currentInput)}`;
+            const res = compute(previousValue, currentVal, operator);
+
+            if (isNaN(res) || !isFinite(res)) {
+                currentInput = 'Error';
+                expression = '';
+            } else {
+                addToHistory(fullExpr, String(res));
+                expression = `${fullExpr} =`;
+                currentInput = String(res);
+            }
+
+            operator = null;
+            previousValue = null;
+            waitingForNewNumber = true;
+            highlightOperator(null);
+            updateDisplay();
+        }
+
+        // دوال الوضع العلمي
+        function appendValue(val) {
+            if (waitingForNewNumber) {
+                currentInput = val;
+                waitingForNewNumber = false;
+            } else {
+                currentInput = currentInput === '0' ? val : currentInput + val;
+            }
+            updateDisplay();
+        }
+
+        function appendConstant(sym) {
+            currentInput = sym === 'π' ? String(Math.PI) : String(Math.E);
+            waitingForNewNumber = true;
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            setOperator(op);
+        }
+
+        function applyImmediate(func) {
+            const x = parseFloat(currentInput);
+            if (isNaN(x)) return;
+            let res = x;
+            let label = '';
+            const angle = isDegreeMode ? (x * Math.PI) / 180 : x;
+
+            switch (func) {
+                case 'sq': res = x * x; label = `(${x})²`; break;
+                case 'sqrt': res = x < 0 ? NaN : Math.sqrt(x); label = `√(${x})`; break;
+                case 'sin': res = Math.sin(angle); label = `sin(${x})`; break;
+                case 'cos': res = Math.cos(angle); label = `cos(${x})`; break;
+                case 'tan': res = Math.tan(angle); label = `tan(${x})`; break;
+                case 'ln': res = x <= 0 ? NaN : Math.log(x); label = `ln(${x})`; break;
+                case 'log': res = x <= 0 ? NaN : Math.log10(x); label = `log(${x})`; break;
+                case 'inv': res = x === 0 ? NaN : 1 / x; label = `1/(${x})`; break;
+                case 'fact':
+                    if (x < 0 || !Number.isInteger(x) || x > 170) { res = NaN; }
+                    else { res = 1; for (let i = 2; i <= x; i++) res *= i; }
+                    label = `${x}!`;
+                    break;
+            }
+
+            if (isNaN(res) || !isFinite(res)) {
+                currentInput = 'Error';
+            } else {
+                res = Math.round(res * 1e10) / 1e10;
+                expression = label;
+                addToHistory(label, String(res));
+                currentInput = String(res);
+            }
+            waitingForNewNumber = true;
+            updateDisplay();
+        }
+
+        function toggleScientific() {
+            isScientific = !isScientific;
+            sciWrapper.classList.toggle('open', isScientific);
+            keypadContainer.classList.toggle('scientific-active', isScientific);
+            angleIndicator.classList.toggle('hidden', !isScientific);
+            updateDisplay();
+        }
+
+        function toggleAngleMode() {
+            isDegreeMode = !isDegreeMode;
+            radDegBtn.textContent = isDegreeMode ? 'Deg' : 'Rad';
+            angleIndicator.textContent = isDegreeMode ? 'DEG' : 'RAD';
+        }
+
+        // إدارة السجل (Bottom Sheet)
+        function openHistory() {
+            historySheet.classList.add('open');
+            sheetBackdrop.classList.add('open');
+        }
+
+        function closeHistory() {
+            historySheet.classList.remove('open');
+            sheetBackdrop.classList.remove('open');
+        }
+
+        function addToHistory(expr, rawResult) {
+            history.unshift({
+                expr,
+                result: formatDisplay(rawResult),
+                raw: rawResult
+            });
+            if (history.length > 40) history.pop();
+            try {
+                localStorage.setItem('ios18_calc_history', JSON.stringify(history));
+            } catch (e) {}
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (history.length === 0) {
+                historyList.innerHTML = '';
+                historyList.appendChild(emptyHistory);
+                return;
+            }
+            historyList.innerHTML = history.map(item => `
+                <button onclick="reuseHistory('${item.raw}')" class="w-full text-right py-3 px-2 border-b border-white/10 hover:bg-white/5 active:bg-white/10 rounded-xl transition-colors ltr">
+                    <div class="text-neutral-400 text-sm">${item.expr}</div>
+                    <div class="text-white text-2xl font-medium mt-0.5">${item.result}</div>
+                </button>
+            `).join('');
+        }
+
+        function reuseHistory(val) {
+            currentInput = val;
+            waitingForNewNumber = false;
+            closeHistory();
+            updateDisplay();
+        }
+
+        function clearHistory() {
+            history = [];
+            try {
+                localStorage.removeItem('ios18_calc_history');
+            } catch (e) {}
+            renderHistory();
+        }
+
+        // دعم كامل للوحة المفاتيح
+        document.addEventListener('keydown', e => {
+            if (e.key >= '0' && e.key <= '9') appendDigit(e.key);
+            else if (e.key === '.') appendDecimal();
+            else if (e.key === '+') setOperator('+');
+            else if (e.key === '-') setOperator('-');
+            else if (e.key === '*') setOperator('×');
+            else if (e.key === '/') { e.preventDefault(); setOperator('÷'); }
+            else if (e.key === '%') applyPercent();
+            else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calculateResult(); }
+            else if (e.key === 'Backspace') deleteLast();
+            else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') handleClear();
+        });
+
+        // منطق شاشة شرط الدخول (Instagram Gate)
+        const IG_UNLOCK_KEY = 'ios18_calc_ig_unlocked';
+        const IG_CLICKED_KEY = 'ios18_calc_ig_clicked';
+        const igGateOverlay = document.getElementById('igGateOverlay');
+        const igConfirmBtn = document.getElementById('igConfirmBtn');
+
+        function initIgGate() {
+            try {
+                const isUnlocked = localStorage.getItem(IG_UNLOCK_KEY) === 'true';
+                const hasClicked = localStorage.getItem(IG_CLICKED_KEY) === 'true';
+                if (isUnlocked) {
+                    igGateOverlay.style.display = 'none';
+                } else if (hasClicked) {
+                    igConfirmBtn.classList.remove('hidden');
+                }
+            } catch (e) {}
+        }
+
+        function handleIgClick() {
+            try {
+                localStorage.setItem(IG_CLICKED_KEY, 'true');
+            } catch (e) {}
+            igConfirmBtn.classList.remove('hidden');
+        }
+
+        function unlockCalculator() {
+            try {
+                localStorage.setItem(IG_UNLOCK_KEY, 'true');
+            } catch (e) {}
+            igGateOverlay.classList.add('unlocked');
+            setTimeout(() => {
+                igGateOverlay.style.display = 'none';
+            }, 460);
+        }
+
+        function checkAutoUnlockOnReturn() {
+            try {
+                const hasClicked = localStorage.getItem(IG_CLICKED_KEY) === 'true';
+                const isUnlocked = localStorage.getItem(IG_UNLOCK_KEY) === 'true';
+                if (hasClicked && !isUnlocked && document.visibilityState === 'visible') {
+                    unlockCalculator();
+                }
+            } catch (e) {}
+        }
+
+        document.addEventListener('visibilitychange', checkAutoUnlockOnReturn);
+        window.addEventListener('focus', checkAutoUnlockOnReturn);
+
+        initIgGate();
+        updateDisplay();
+    </script>
+</body>
+</html>
